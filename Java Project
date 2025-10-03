@@ -1,0 +1,146 @@
+ import java.util.*;
+
+public class ParkingLotSystem {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        ParkingLot lot = new ParkingLot(5); 
+
+        while (true) {
+            System.out.println("\n--- Parking Lot Menu ---");
+            System.out.println("1. Vehicle Entry");
+            System.out.println("2. Vehicle Exit");
+            System.out.println("3. Show Available Slots");
+            System.out.println("4. Show Records");
+            System.out.println("5. Exit");
+            System.out.print("Enter choice: ");
+            int choice = sc.nextInt();
+
+            switch (choice) {
+                case 1:
+                    System.out.print("Enter Vehicle Number: ");
+                    String num = sc.next();
+                    System.out.print("Enter Type (Car/Bike): ");
+                    String type = sc.next();
+                    lot.vehicleEntry(num, type);
+                    break;
+                case 2:
+                    System.out.print("Enter Vehicle Number: ");
+                    String num2 = sc.next();
+                    lot.vehicleExit(num2);
+                    break;
+                case 3:
+                    lot.showAvailableSlots();
+                    break;
+                case 4:
+                    lot.displayRecords();
+                    break;
+                case 5:
+                    System.out.println(" Exiting System...");
+                    sc.close();
+                    return;
+                default:
+                    System.out.println(" Invalid choice!");
+            }
+        }
+    }
+}
+
+class Vehicle {
+    String number;
+    String type; 
+    int slotNo;
+    long entryTime;
+    long exitTime;
+    double charges;
+
+    Vehicle(String number, String type, int slotNo, long entryTime) {
+        this.number = number;
+        this.type = type;
+        this.slotNo = slotNo;
+        this.entryTime = entryTime;
+        this.exitTime = 0;
+        this.charges = 0;
+    }
+}
+
+class ParkingLot {
+    private int totalSlots;
+    private boolean[] slots;
+    private Map<String, Vehicle> activeVehicles = new HashMap<>();
+    private List<Vehicle> records = new ArrayList<>();
+
+    ParkingLot(int totalSlots) {
+        this.totalSlots = totalSlots;
+        this.slots = new boolean[totalSlots];
+    }
+
+   
+    public void vehicleEntry(String number, String type) {
+        int freeSlot = findFreeSlot();
+        if (freeSlot == -1) {
+            System.out.println(" No slots available!");
+            return;
+        }
+        slots[freeSlot] = true;
+        Vehicle v = new Vehicle(number, type, freeSlot, System.currentTimeMillis());
+        activeVehicles.put(number, v);
+        System.out.println(" Vehicle " + number + " parked at slot " + freeSlot);
+    }
+
+ 
+    public void vehicleExit(String number) {
+        Vehicle v = activeVehicles.get(number);
+        if (v == null) {
+            System.out.println(" Vehicle not found!");
+            return;
+        }
+        v.exitTime = System.currentTimeMillis();
+        v.charges = calculateCharges(v);
+        slots[v.slotNo] = false;
+        activeVehicles.remove(number);
+        records.add(v);
+        System.out.println(" Vehicle " + v.number + " exited. Charges: ₹" + v.charges);
+    }
+
+
+    private double calculateCharges(Vehicle v) {
+        long duration = (v.exitTime - v.entryTime) / (1000 * 60); 
+        if (duration == 0) duration = 1;
+        double fee = 0;
+        if (v.type.equalsIgnoreCase("Car")) {
+            fee = 20 + (duration - 60 > 0 ? ((duration - 60) / 60.0) * 10 : 0);
+        } else if (v.type.equalsIgnoreCase("Bike")) {
+            fee = 10 + (duration - 60 > 0 ? ((duration - 60) / 60.0) * 5 : 0);
+        }
+        return fee;
+    }
+
+
+    public void showAvailableSlots() {
+        int free = 0;
+        for (boolean s : slots) {
+            if (!s) free++;
+        }
+        System.out.println("Total Slots: " + totalSlots + " | Occupied: " + (totalSlots - free) + " | Free: " + free);
+    }
+
+   
+    public void displayRecords() {
+        if (records.isEmpty()) {
+            System.out.println(" No records yet!");
+            return;
+        }
+        for (Vehicle v : records) {
+            System.out.println("Number: " + v.number + " | Type: " + v.type +
+                    " | Slot: " + v.slotNo + " | Charges: ₹" + v.charges);
+        }
+    }
+
+
+    private int findFreeSlot() {
+        for (int i = 0; i < totalSlots; i++) {
+            if (!slots[i]) return i;
+        }
+        return -1;
+    }
+}
